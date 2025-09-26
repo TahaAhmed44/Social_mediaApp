@@ -16,10 +16,12 @@ import {
   NotFoundException,
 } from "../../utils/response/error.response";
 import { compareHash, generateHash } from "../../utils/security/hash.security";
-import { emailEvent } from "../../utils/event/email.event";
+import { emailEvent } from "../../utils/email/email.event";
 import { generateNumberOtp } from "../../utils/security/otp";
 import { createLoginCredentials } from "../../utils/security/token.security";
 import { OAuth2Client, type TokenPayload } from "google-auth-library";
+import { successResponse } from "../../utils/response/success.response";
+import { ILoginResponse, ISignupResponse } from "./auth.entities";
 
 class AuthenticationService {
   private userModel = new UserRepository(UserModel);
@@ -37,7 +39,7 @@ class AuthenticationService {
     }
     return payload;
   }
-
+  //Google service
   loginWithGmail = async (req: Request, res: Response): Promise<Response> => {
     const { idToken }: IGmail = req.body;
     const { email } = await this.verifyGmailAccount(idToken);
@@ -56,7 +58,7 @@ class AuthenticationService {
 
     const credentials = await createLoginCredentials(user);
 
-    return res.status(201).json({ message: "Done", data: { credentials } });
+    return successResponse<ILoginResponse>({ res, data: { credentials } });
   };
 
   signupWithGmail = async (req: Request, res: Response): Promise<Response> => {
@@ -99,9 +101,14 @@ class AuthenticationService {
 
     const credentials = await createLoginCredentials(newUser);
 
-    return res.status(201).json({ message: "Done", data: { credentials } });
+    return successResponse<ILoginResponse>({
+      res,
+      statusCode: 201,
+      data: { credentials },
+    });
   };
 
+  //System service
   signup = async (req: Request, res: Response): Promise<Response> => {
     const { userName, email, password }: ISignupBodyInputsDTO = req.body;
 
@@ -133,7 +140,11 @@ class AuthenticationService {
       },
     });
     emailEvent.emit("confirmEmail", { to: email, otp });
-    return res.status(201).json({ message: "done", data: user });
+    return successResponse<ISignupResponse>({
+      res,
+      statusCode: 201,
+      data: { user },
+    });
   };
 
   confirmEmail = async (req: Request, res: Response): Promise<Response> => {
@@ -182,10 +193,7 @@ class AuthenticationService {
     }
 
     const credentials = await createLoginCredentials(user);
-    return res.json({
-      message: "done",
-      data: { credentials },
-    });
+    return successResponse<ILoginResponse>({ res, data: { credentials } });
   };
 
   sendForgotPasswordCode = async (

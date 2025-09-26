@@ -33,11 +33,18 @@ export interface IUser {
   phone?: string;
   address?: string;
   profileImage?: string;
+  temProfileImage?: string;
+
   coverImages?: string[];
 
   gender: GenderEnum;
   role: RoleEnum;
   provider: providerEnum;
+  freezedAt?: Date;
+  freezedBy?: Types.ObjectId;
+
+  restoredAt?: Date;
+  restoredBy?: Types.ObjectId;
 
   createdAt: Date;
   updatedAt?: Date;
@@ -64,6 +71,7 @@ const userSchema = new Schema<IUser>(
     phone: String,
     address: String,
     profileImage: String,
+    temProfileImage: String,
     coverImages: [String],
 
     gender: { type: String, enum: GenderEnum, default: GenderEnum.male },
@@ -73,6 +81,12 @@ const userSchema = new Schema<IUser>(
       enum: providerEnum,
       default: providerEnum.system,
     },
+
+    freezedAt: Date,
+    freezedBy: { type: Schema.Types.ObjectId, ref: "User" },
+
+    restoredAt: Date,
+    restoredBy: { type: Schema.Types.ObjectId, ref: "User" },
   },
   {
     timestamps: true,
