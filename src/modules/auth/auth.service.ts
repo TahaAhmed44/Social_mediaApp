@@ -9,7 +9,6 @@ import {
   IVerifyForgotPasswordCodeBodyInputsDTO,
 } from "./auth.dto";
 import { providerEnum, UserModel } from "../../DB/models/user.model";
-import { UserRepository } from "../../DB/repository/user.repository";
 import {
   BadRequestException,
   conflictException,
@@ -22,6 +21,7 @@ import { createLoginCredentials } from "../../utils/security/token.security";
 import { OAuth2Client, type TokenPayload } from "google-auth-library";
 import { successResponse } from "../../utils/response/success.response";
 import { ILoginResponse, ISignupResponse } from "./auth.entities";
+import { UserRepository } from "../../DB/repository";
 
 class AuthenticationService {
   private userModel = new UserRepository(UserModel);
@@ -131,15 +131,14 @@ class AuthenticationService {
         {
           userName,
           email,
-          password: await generateHash(password),
-          confirmEmailOtp: await generateHash(String(otp)),
+          password,
+          confirmEmailOtp: `${otp}`,
         },
       ],
       options: {
         validateBeforeSave: true,
       },
     });
-    emailEvent.emit("confirmEmail", { to: email, otp });
     return successResponse<ISignupResponse>({
       res,
       statusCode: 201,

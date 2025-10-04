@@ -1,0 +1,93 @@
+import { HydratedDocument, model, models, Schema, Types } from "mongoose";
+
+export enum AllowCommentsEnum {
+  allow = "allow",
+  deny = "deny",
+}
+
+export enum AvailabilityEnum {
+  public = "public",
+  friends = "friends",
+  onlyMe = "only-me",
+}
+
+export enum LikeActionEnum {
+  like = "like",
+  unlike = "unlike",
+}
+
+export interface IPost {
+  content?: string;
+  attachments?: string[];
+  assetsFolderId: string;
+
+  allowComments: AllowCommentsEnum;
+  availability: AvailabilityEnum;
+
+  likes?: Types.ObjectId[];
+  tags?: Types.ObjectId[];
+
+  createdBy: Types.ObjectId;
+  createdAt: Date;
+  updatedAt?: Date;
+
+  freezedAt?: Date;
+  freezedBy?: Types.ObjectId;
+
+  restoredAt?: Date;
+  restoredBy?: Types.ObjectId;
+}
+
+const PostSchema = new Schema<IPost>(
+  {
+    content: {
+      type: String,
+      minlength: 2,
+      mixlenght: 50000,
+      required: function () {
+        return !this.attachments?.length;
+      },
+    },
+    attachments: [String],
+    assetsFolderId: { type: String, required: true },
+
+    allowComments: {
+      type: String,
+      enum: AllowCommentsEnum,
+      default: AllowCommentsEnum.allow,
+    },
+    availability: {
+      type: String,
+      enum: AvailabilityEnum,
+      default: AvailabilityEnum.public,
+    },
+
+    likes: [{ type: Schema.Types.ObjectId, ref: "User" }],
+    tags: [{ type: Schema.Types.ObjectId, ref: "User" }],
+
+    createdBy: { type: Schema.Types.ObjectId, ref: "User", required: true },
+
+    freezedAt: Date,
+    freezedBy: { type: Schema.Types.ObjectId, ref: "User" },
+
+    restoredAt: Date,
+    restoredBy: { type: Schema.Types.ObjectId, ref: "User" },
+  },
+  {
+    timestamps: true,
+    strictQuery: true,
+  },
+);
+
+PostSchema.pre(["findOneAndUpdate", "updateOne"], function (next) {
+  const query = this.getQuery();
+  if (query.paranoid === false) {
+    this.setQuery({ ...query });
+  } else {
+    this.setQuery({ ...query, freezedAt: { $exists: false } });
+  }
+  next();
+});
+
+export type HPostDocument = HydratedDocument<IPost>;
+export const PostModel = models.Post || model<IPost>("Post", PostSchema);

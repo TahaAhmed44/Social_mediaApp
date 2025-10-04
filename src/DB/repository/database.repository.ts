@@ -16,6 +16,28 @@ export type Lean<T> = HydratedDocument<FlattenMaps<T>>;
 export abstract class DatabaseRepository<TDocument> {
   constructor(protected readonly model: Model<TDocument>) {}
 
+  async find({
+    filter,
+    select,
+    options,
+  }: {
+    filter?: RootFilterQuery<TDocument>;
+    select?: ProjectionType<TDocument> | null;
+    options?: QueryOptions<TDocument> | null;
+  }): Promise<Lean<TDocument>[] | HydratedDocument<TDocument>[] | []> {
+    const doc = this.model.find(filter || {}).select(select || "");
+    if (options?.lean) {
+      doc.lean(options.lean);
+    }
+    if (options?.skip) {
+      doc.skip(options.skip);
+    }
+    if (options?.limit) {
+      doc.limit(options.limit);
+    }
+    return await doc.exec();
+  }
+
   async findOne({
     filter,
     select,
@@ -32,6 +54,22 @@ export abstract class DatabaseRepository<TDocument> {
     return await doc.exec();
   }
 
+  async findById({
+    id,
+    select,
+    options,
+  }: {
+    id: Types.ObjectId;
+    select?: ProjectionType<TDocument> | null;
+    options?: QueryOptions<TDocument> | null;
+  }): Promise<Lean<TDocument> | HydratedDocument<TDocument> | null> {
+    const doc = this.model.findById(id).select(select || "");
+    if (options?.lean) {
+      doc.lean(options.lean);
+    }
+    return await doc.exec();
+  }
+
   async create({
     data,
     options,
@@ -40,6 +78,14 @@ export abstract class DatabaseRepository<TDocument> {
     options?: CreateOptions;
   }): Promise<HydratedDocument<TDocument>[] | undefined> {
     return await this.model.create(data, options);
+  }
+
+  async insertMany({
+    data,
+  }: {
+    data: Partial<TDocument>[];
+  }): Promise<HydratedDocument<TDocument>[]> {
+    return await this.model.insertMany(data as HydratedDocument<TDocument>[]);
   }
 
   async updateOne({
@@ -66,6 +112,22 @@ export abstract class DatabaseRepository<TDocument> {
     return await this.model.deleteOne(filter);
   }
 
+  async findOneAndDelete({
+    filter,
+  }: {
+    filter: RootFilterQuery<TDocument>;
+  }): Promise<HydratedDocument<TDocument> | null> {
+    return await this.model.findOneAndDelete(filter);
+  }
+
+  async deleteMany({
+    filter,
+  }: {
+    filter: RootFilterQuery<TDocument>;
+  }): Promise<DeleteResult> {
+    return await this.model.deleteMany(filter);
+  }
+
   async findByIdAndUpdate({
     id,
     update,
@@ -77,6 +139,22 @@ export abstract class DatabaseRepository<TDocument> {
   }): Promise<HydratedDocument<TDocument> | Lean<TDocument> | null> {
     return await this.model.findByIdAndUpdate(
       id,
+      { ...update, $inc: { __v: 1 } },
+      options,
+    );
+  }
+
+  async findOneAndUpdate({
+    filter,
+    update,
+    options = { new: true },
+  }: {
+    filter?: RootFilterQuery<TDocument>;
+    update?: UpdateQuery<TDocument>;
+    options?: QueryOptions<TDocument> | null;
+  }): Promise<HydratedDocument<TDocument> | Lean<TDocument> | null> {
+    return await this.model.findOneAndUpdate(
+      filter,
       { ...update, $inc: { __v: 1 } },
       options,
     );

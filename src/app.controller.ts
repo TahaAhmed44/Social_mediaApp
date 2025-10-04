@@ -13,8 +13,10 @@ import helmet from "helmet";
 import { rateLimit } from "express-rate-limit";
 
 //Import Sub-routing
-import authController from "./modules/auth/auth.controller";
-import userController from "./modules/user/user.controller";
+// import authController from "./modules/auth/auth.controller";
+// import userController from "./modules/user/user.controller";
+
+import { authRouter, userRouter, postRouter } from "./modules";
 
 //Helper methods
 import {
@@ -45,8 +47,9 @@ const bootstrap = async (): Promise<void> => {
     res.json({ message: "Welcome to Backend landing page.❤️✅" });
   });
 
-  app.use("/auth", authController);
-  app.use("/user", userController);
+  app.use("/auth", authRouter);
+  app.use("/user", userRouter);
+  app.use("/post", postRouter);
 
   //test s3
   // app.get("/test", async (req: Request, res: Response) => {
@@ -125,6 +128,38 @@ const bootstrap = async (): Promise<void> => {
       );
     },
   );
+
+  //Hooks
+  // async function test() {
+  //   const userModel = new UserRepository(UserModel);
+  //   try {
+  //     // const createUser = new UserModel({
+  //     //   userName: "Taha ssAhmed",
+  //     //   email: `${Date.now()}@gmail.com`,
+  //     //   password: "545as4d6as5da",
+  //     //   gender: GenderEnum.female,
+  //     // });
+  //     // await createUser.save();
+  //     const users = await userModel.insertMany({
+  //       data: [
+  //         {
+  //           userName: "Taha ssAhmed",
+  //           email: `${Date.now()}@gmail.com`,
+  //           password: "545as4d6as5da",
+  //           gender: GenderEnum.female,
+  //         },
+  //       ],
+  //     });
+  //     // const user = await userModel.updateOne({
+  //     //   filter: { _id: "68da602f4c88f9c17abd026f" },
+  //     //   update: { freezedAt: new Date() },
+  //     // });
+  //     console.log({ result: users });
+  //   } catch (error) {
+  //     console.log(error);
+  //   }
+  // }
+  // test();
 
   app.all("{/*dummy}", (req: Request, res: Response) => {
     return res.status(404).json({ message: "In-valid routing." });
